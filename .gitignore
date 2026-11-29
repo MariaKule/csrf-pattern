@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tar
+*.zip
+results/
+.env
+*.key
+*.pem
+# Черновики и сырые данные
+all_raw_data.txt
+attack_for_metrics.txt
+gw_diff_after_patch.txt
+load_test_help.txt
+metrics_raw_after_load.txt
+pytest_gw_shared.txt
+csrf_main_vm_v3.py
+gw_main_after_patch.py
+protected_main_vm_v3.py
+[internal]

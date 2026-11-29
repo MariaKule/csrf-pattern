@@ -1,0 +1,2 @@
+FROM api-gateway:before-patch
+COPY main.py /app/main.py

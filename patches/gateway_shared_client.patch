@@ -1,0 +1,66 @@
+--- a/api-gateway/main.py
++++ b/api-gateway/main.py
+@@ -1,10 +1,42 @@
++import http.cookiejar
+ import os
++from contextlib import asynccontextmanager
++
+ import httpx
+ from fastapi import FastAPI, Request, Response
+ from fastapi.responses import JSONResponse
+ from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
+ 
+-app = FastAPI(title="API Gateway")
++_client = None
++
++
++def make_client(**kwargs):
++    """Общий HTTP-клиент Gateway.
++    Cookie-хранилище клиента отключено: клиент общий для всех пользователей,
++    и Set-Cookie от Auth Service не должен сохраняться и подставляться
++    в запросы других пользователей (cookie пересылаются явно из запроса)."""
++    jar = http.cookiejar.CookieJar(
++        policy=http.cookiejar.DefaultCookiePolicy(allowed_domains=[]))
++    kwargs.setdefault("cookies", jar)
++    kwargs.setdefault("timeout", 5.0)
++    return httpx.AsyncClient(**kwargs)
++
++
++def get_client():
++    global _client
++    if _client is None:
++        _client = make_client()
++    return _client
++
++
++@asynccontextmanager
++async def lifespan(app):
++    yield
++    if _client is not None:
++        await _client.aclose()
++
++
++app = FastAPI(title="API Gateway", lifespan=lifespan)
+ CSRF_URL = os.getenv("CSRF_SERVICE_URL", "http://csrf-service:8000")
+ AUTH_URL = os.getenv("AUTH_SERVICE_URL", "http://auth-service:8000")
+ APP_URL = os.getenv("PROTECTED_APP_URL", "http://protected-app:8000")
+@@ -20,8 +52,7 @@
+     if token != cookie:
+         return "mismatch"
+     try:
+-        async with httpx.AsyncClient() as client:
+-            r = await client.post(f"{CSRF_URL}/validate", json={"token": token, "session_id": session_id})
++        r = await get_client().post(f"{CSRF_URL}/validate", json={"token": token, "session_id": session_id})
+     except httpx.HTTPError:
+         return "invalid"
+     return None if r.status_code == 200 else "invalid"
+@@ -58,8 +89,7 @@
+         url += "?" + request.url.query
+     headers = {k: v for k, v in request.headers.items() if k.lower() not in SKIP_HEADERS}
+     try:
+-        async with httpx.AsyncClient() as client:
+-            r = await client.request(request.method, url, headers=headers, content=await request.body())
++        r = await get_client().request(request.method, url, headers=headers, content=await request.body())
+     except httpx.HTTPError:
+         return JSONResponse(status_code=502, content={"detail": "Bad gateway"})
+     out = Response(content=r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))

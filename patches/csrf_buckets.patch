@@ -1,0 +1,13 @@
+--- a/csrf-service/main.py	2026-11-19 12:49:13.489861837 +0000
++++ b/csrf-service/main.py	2026-11-19 12:49:13.501472131 +0000
+@@ -20,7 +20,9 @@
+ VALIDATIONS = Counter(
+     "csrf_validations_total", "CSRF token checks", ["result"])
+ VALIDATION_TIME = Histogram(
+-    "csrf_validation_seconds", "CSRF token check duration")
++    "csrf_validation_seconds", "CSRF token check duration",
++    buckets=(0.00001, 0.000025, 0.00005, 0.0001, 0.00025,
++             0.0005, 0.001, 0.0025, 0.005, 0.01))
+ 
+ 
+ class ValidateRequest(BaseModel):

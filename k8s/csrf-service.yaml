@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csrf-service
+  namespace: csrf-pattern
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: csrf-service
+  template:
+    metadata:
+      labels:
+        app: csrf-service
+    spec:
+      containers:
+      - name: csrf-service
+        image: csrf-service:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8000
+        env:
+        - name: CSRF_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: csrf-secret
+              key: CSRF_SECRET_KEY
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: csrf-service
+  namespace: csrf-pattern
+  labels:
+    app: csrf-service
+spec:
+  selector:
+    app: csrf-service
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000

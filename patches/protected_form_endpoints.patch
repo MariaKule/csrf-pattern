@@ -1,0 +1,27 @@
+--- a/protected-app/main.py
++++ b/protected-app/main.py
+@@ -1,4 +1,4 @@
+-from fastapi import FastAPI
++from fastapi import FastAPI, Form
+ from pydantic import BaseModel
+ 
+ app = FastAPI(title="Protected Application")
+@@ -26,3 +26,18 @@
+     # эмуляция: реальное создание пользователя не выполняется
+     return {"status": "success",
+             "message": f"Пользователь {req.username} создан"}
++
++
++# Демонстрационные эндпоинты, принимающие HTML-форму (urlencoded):
++# имитируют классическое веб-приложение, уязвимое к межсайтовой форме.
++@app.post("/form/change-password")
++def change_password_form(username: str = Form(...),
++                         new_password: str = Form(...)):
++    return {"status": "success",
++            "message": f"Пароль для {username} изменён"}
++
++
++@app.post("/form/create-user")
++def create_user_form(username: str = Form(...), role: str = Form(...)):
++    return {"status": "success",
++            "message": f"Пользователь {username} создан"}
