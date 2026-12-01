@@ -83,6 +83,8 @@ def run(args):
     secret = os.environ.get("CSRF_SECRET_KEY")
     gw = args.gateway.rstrip("/")
     session, token = login(gw)
+    print(f"\n>>> SESSION: {session} <<<")
+    print(f">>> TOKEN: {token} <<<\n")
     attacks = build_attacks(gw, secret)
     started = now_iso()
     m0 = read_metrics(gw)
